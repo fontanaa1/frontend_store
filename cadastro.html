@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B7Store - Cadastrar Produto</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 font-sans min-h-screen pb-12">
+
+    <header class="bg-white border-b border-slate-100 px-6 py-4 mb-10">
+        <div class="mx-auto flex max-w-screen-xl items-center justify-between">
+            <h1 class="text-xl font-bold text-slate-900"><a href="index.html">B7Store Admin</a></h1>
+            <button id="btn-logout" class="text-sm font-medium text-rose-600 hover:underline">Sair do Painel</button>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-4xl px-6 grid grid-cols-1 gap-8 md:grid-cols-3">
+        <div class="rounded-3xl bg-white p-8 shadow-sm border border-slate-100 md:col-span-1 h-fit">
+            <h2 class="text-2xl font-bold tracking-tight text-slate-900 mb-6">Novo Produto</h2>
+            
+            <form class="space-y-5">
+                <div>
+                    <label for="prod-nome" class="block text-sm font-medium text-slate-700">Nome do Produto</label>
+                    <input type="text" id="prod-nome" placeholder="Ex: Camiseta Nike Concept" required 
+                        class="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
+                </div>
+                
+                <div>
+                    <label for="prod-preco" class="block text-sm font-medium text-slate-700">Preço (R$)</label>
+                    <input type="number" step="0.01" id="prod-preco" placeholder="Ex: 149.90" required 
+                        class="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
+                </div>
+                
+                <div>
+                    <label for="prod-imagem" class="block text-sm font-medium text-slate-700">URL da Imagem</label>
+                    <input type="url" id="prod-imagem" placeholder="https://exemplo.com/foto.jpg" required 
+                        class="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
+                </div>
+                
+                <div>
+                    <label for="prod-info" class="block text-sm font-medium text-slate-700">Tag Opcional</label>
+                    <input type="text" id="prod-info" placeholder="Ex: 10% OFF, Lançamento" 
+                        class="mt-1 w-full rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-sm outline-none focus:border-slate-400 focus:bg-white">
+                </div>
+
+                <button type="submit" 
+                    class="w-full rounded-2xl bg-slate-950 p-4 text-sm font-semibold text-white transition hover:bg-slate-800">
+                    Cadastrar e Publicar
+                </button>
+            </form>
+        </div>
+
+        <div class="rounded-3xl bg-white p-6 shadow-sm border border-slate-100 md:col-span-2 overflow-hidden">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Produtos no Supabase</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-400 bg-slate-50">
+                            <th class="px-4 py-3">Produto</th>
+                            <th class="px-4 py-3">Preço</th>
+                            <th class="px-4 py-3">Tag</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr><td colspan="3" class="px-4 py-4 text-center text-slate-400 text-sm">A carregar...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+<script>
+    const API_BASE_URL = "https://store-backend-opal.vercel.app";
+    const token = localStorage.getItem('b7store_token');
+
+    if (!token) {
+        alert('🚫 Acesso restrito! Faça login primeiro.');
+        window.location.href = 'login.html';
+    }
+
+    const form = document.querySelector('form');
+    const tbody = document.querySelector('tbody');
+
+    async function listarProdutos() {
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/produtos`);
+            const produtos = await res.json();
+            tbody.innerHTML = "";
+
+            if (!Array.isArray(produtos) || produtos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 text-sm">Nenhum produto cadastrado ainda.</td></tr>`;
+                return;
+            }
+
+            produtos.forEach(p => {
+                const preco = Number(p.preco).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                const tr = document.createElement('tr');
+                tr.className = "text-sm text-slate-700 hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="px-4 py-3 flex items-center gap-2 font-medium text-slate-900">
+                        <img src="${p.imagem_url}" class="h-8 w-8 rounded-lg object-cover bg-slate-100" onerror="this.src='https://placehold.co/40'">
+                        <span class="line-clamp-1">${p.nome}</span>
+                    </td>
+                    <td class="px-4 py-3">${preco}</td>
+                    <td class="px-4 py-3"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-xs">${p.info || '-'}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (err) { 
+            console.error('Erro ao listar produtos:', err);
+            tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-red-500 text-sm">Erro ao carregar produtos</td></tr>`;
+        }
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const payload = {
+            nome: document.getElementById('prod-nome').value,
+            preco: parseFloat(document.getElementById('prod-preco').value),
+            imagem_url: document.getElementById('prod-imagem').value,
+            info: document.getElementById('prod-info').value
+        };
+
+        // Validação básica
+        if (!payload.nome || !payload.preco) {
+            alert('⚠️ Por favor, preencha o nome e o preço do produto!');
+            return;
+        }
+
+        console.log('Enviando produto:', payload);
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/produtos`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(payload)
+            });
+            
+            const dados = await res.json();
+
+            if (!res.ok) {
+                console.error('Erro do servidor:', dados);
+                alert(dados.error || dados.mensagem || 'Erro ao cadastrar produto.');
+                if (res.status === 401) {
+                    localStorage.removeItem('b7store_token');
+                    window.location.href = 'login.html';
+                }
+                return;
+            }
+
+            alert('✅ Produto cadastrado com sucesso!');
+            form.reset();
+            listarProdutos(); // Recarrega a lista
+        } catch (err) {
+            console.error('Erro na comunicação:', err);
+            alert('❌ Erro de conexão. Tente novamente.');
+        }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        localStorage.removeItem('b7store_token');
+        window.location.href = 'login.html';
+    });
+
+    listarProdutos();
+</script>
+</body>
+</html>
